@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interaktywny quiz — Rośliny i zwierzęta</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--accent:#2b6cb0;--good:#16a34a;--bad:#ef4444}
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:var(--bg); color:#0f172a; margin:0; padding:24px; display:flex; justify-content:center}
+    .wrap{max-width:880px; width:100%}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .question{font-weight:600;margin-bottom:12px}
+    .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button.opt{padding:10px;border-radius:8px;border:1px solid #e6eef6;background:transparent;cursor:pointer;text-align:left}
+    button.opt:hover{transform:translateY(-2px)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    .result{margin-top:12px;font-weight:700}
+    .hidden{display:none}
+    .controls{display:flex;gap:8px}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(43,108,176,0.18)}
+    .feedback{margin-top:10px;padding:10px;border-radius:8px}
+    .feedback.good{background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15);color:var(--good)}
+    .feedback.bad{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.12);color:var(--bad)}
+    footer{margin-top:16px;font-size:13px;color:#475569}
+    @media (max-width:600px){.answers{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="card">
+        <h1>Interaktywny quiz — Rośliny i zwierzęta (10 pytań)</h1>
+        <div style="margin-top:8px;color:#475569">Kliknij odpowiedź, aby sprawdzić — na końcu zobaczysz wynik.</div>
+      </div>
+    </header>
+
+    <main class="card" id="quizCard">
+      <div id="qArea">
+        <!-- pytania wczytywane przez JS -->
+      </div>
+
+      <div class="meta">
+        <div>Pytanie <span id="qIndex">0</span> / 10</div>
+        <div class="controls">
+          <button class="btn secondary" id="prevBtn" disabled>Poprzednie</button>
+          <button class="btn" id="nextBtn" disabled>Następne</button>
+          <button class="btn" id="restartBtn">Restart</button>
+          <button class="btn secondary" id="printBtn">Drukuj</button>
+        </div>
+      </div>
+
+      <div id="final" class="hidden">
+        <div class="result" id="scoreText"></div>
+        <div style="margin-top:8px">Szczegóły odpowiedzi:</div>
+        <ol id="reviewList"></ol>
+      </div>
+    </main>
+
+    <footer>Stworzono na podstawie przesłanych ciekawostek. Możesz pobrać stronę jako HTML lub wydrukować.</footer>
+  </div>
+
+  <script>
+    const questions = [
+      {q: 'Dlaczego krwawnik nazywano "zielem żołnierskim"?',
+       opts:['Leczył choroby skóry','Ułatwiał oddychanie','Był używany do tamowania krwotoków i leczenia ran','Służył do odstraszania owadów'],
+       a:2,
+       expl:'Krwawnik używano historycznie do tamowania krwotoków i leczenia ran.'},
+
+      {q:'Który związek z dziurawca wykorzystywany jest w lekach przeciwdepresyjnych?',
+       opts:['Chinina','Hiperycyna','Hemocyjanina','Pyretryny'],
+       a:1, expl:'Hiperycyna to związek występujący w dziurawcu używany m.in. w lekach przeciwdepresyjnych.'},
+
+      {q:'Jaki związek w mikołajku ma działanie przeciwpasożytnicze?',
+       opts:['Salicyna','Eryngial','Melatonina','Alkaloid'],
+       a:1, expl:'Mikołajek zawiera eryngial — stosowany przeciw pasożytom.'},
+
+      {q:'Jak działają substancje chemiczne wydzielane przez eukaliptusy?',
+       opts:['Przyspieszają wzrost okolicznych roślin','Powodują szybkie kwitnienie','Hamują wzrost konkurencyjnych gatunków','Przyciągają zapylacze'],
+       a:2, expl:'Eukaliptusy wydzielają związki, które mogą hamować wzrost konkurencyjnych roślin.'},
+
+      {q:'Pyretryny pozyskuje się z:',
+       opts:['Kwiatów złocieni (chryzantem)','Kory wierzby','Liści eukaliptusa','Główek maku'],
+       a:0, expl:'Pyretryny to naturalne insektycydy z kwiatów chryzantem.'},
+
+      {q:'Skąd pochodzi chinina — pierwszy skuteczny lek przeciw malarii?',
+       opts:['Z liści eukaliptusa','Z korzenia mniszka','Z kory drzewa chinowego','Z nasion kakaowca'],
+       a:2, expl:'Chinina występuje w korze drzewa chinowego (Andy).' },
+
+      {q:'Z której rośliny pochodził ekstrakt będący prekursorem aspiryny?',
+       opts:['Wierzby','Dębu','Lipy','Brzozy'],
+       a:0, expl:'Ekstrakt z kory wierzby zawierał salicylany — prekursor aspiryny.'},
+
+      {q:'Co pozwala kotom spadać na cztery łapy?',
+       opts:['Silny ogon','Odruch prostowania i elastyczny kręgosłup','Długie łapy','Gęste futro'],
+       a:1, expl:'Odruch prostowania oraz elastyczny kręgosłup umożliwiają kotom obrót w powietrzu.'},
+
+      {q:'Ile serc ma ośmiornica?',
+       opts:['Jedno','Dwa','Trzy','Cztery'],
+       a:2, expl:'Ośmiornice mają trzy serca — dwa dla skrzeli i jedno dla ciała.'},
+
+      {q:'Co pozwala kolibrom oszczędzać energię w nocy?',
+       opts:['Hibernacja','Zmiana barwy','Torpor — spowolnienie metabolizmu','Gromadzenie tłuszczu w skrzydłach'],
+       a:2, expl:'Kolibry wpadają w stan torpor, by oszczędzać energię.'}
+    ];
+
+    let index = 0; let score = 0; const answers = Array(questions.length).fill(null);
+
+    const qArea = document.getElementById('qArea');
+    const qIndex = document.getElementById('qIndex');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const printBtn = document.getElementById('printBtn');
+    const final = document.getElementById('final');
+    const scoreText = document.getElementById('scoreText');
+    const reviewList = document.getElementById('reviewList');
+
+    function render(){
+      qArea.innerHTML = '';
+      qIndex.textContent = index+1;
+      const item = questions[index];
+      const questionEl = document.createElement('div');
+      questionEl.innerHTML = `\n        <div class="question">${item.q}</div>\n      `;
+
+      const answersEl = document.createElement('div'); answersEl.className='answers';
+      item.opts.forEach((opt, i) =>{
+        const btn = document.createElement('button'); btn.className='opt'; btn.type='button'; btn.innerHTML = opt;
+        btn.addEventListener('click', ()=> onAnswer(i, btn));
+        // show selected state if already answered
+        if(answers[index] !== null){ btn.disabled = true; if(i===item.a) btn.style.borderColor='rgba(22,163,74,0.25)'; }
+        answersEl.appendChild(btn);
+      });
+
+      qArea.appendChild(questionEl);
+      qArea.appendChild(answersEl);
+
+      // feedback area
+      const fb = document.createElement('div'); fb.id='feedback'; qArea.appendChild(fb);
+
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = answers[index]===null;
+
+      // hide final if navigating
+      final.classList.add('hidden');
+    }
+
+    function onAnswer(choice, btn){
+      const correct = questions[index].a;
+      const fb = document.getElementById('feedback');
+      // mark all buttons disabled
+      document.querySelectorAll('.answers button').forEach((b, i)=>{ b.disabled=true; if(i===correct) b.style.borderColor='rgba(22,163,74,0.25)'; });
+
+      if(choice === correct){
+        fb.className='feedback good'; fb.textContent='Dobrze! ' + questions[index].expl;
+        if(answers[index] === null) score++;
+        answers[index] = true;
+      } else {
+        fb.className='feedback bad'; fb.textContent='Źle. ' + questions[index].expl;
+        if(answers[index] === null) { /* no score change */ }
+        answers[index] = false;
+      }
+      nextBtn.disabled = false;
+
+      // if last question, show final
+      if(index === questions.length -1){ showFinal(); }
+    }
+
+    function showFinal(){
+      const total = questions.length;
+      scoreText.textContent = `Wynik: ${score} / ${total}`;
+      reviewList.innerHTML = '';
+      questions.forEach((q, i)=>{
+        const li = document.createElement('li');
+        const user = answers[i] === null ? 'Brak odpowiedzi' : (answers[i] ? 'Poprawna' : 'Niepoprawna');
+        li.innerHTML = `<strong>${q.q}</strong><br/>Twoja odpowiedź: ${user}. Poprawna: ${q.opts[q.a]}.`;
+        reviewList.appendChild(li);
+      });
+      final.classList.remove('hidden');
+    }
+
+    prevBtn.addEventListener('click', ()=>{ if(index>0){ index--; render(); }});
+    nextBtn.addEventListener('click', ()=>{ if(index<questions.length-1){ index++; render(); } else { showFinal(); }});
+    restartBtn.addEventListener('click', ()=>{ index=0; score=0; answers.fill(null); render(); final.classList.add('hidden'); });
+    printBtn.addEventListener('click', ()=>{ window.print(); });
+
+    // initialize
+    render();
+  </script>
+</body>
+</html>
